@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>By morning: where could a train take you tonight?</title>
+<meta name="description" content="Leave any station in India tonight and see everywhere you could wake up. 4,979 trains, searched as you drag. 2016 timetable.">
+<meta name="theme-color" content="#ffcb05">
+<meta property="og:title" content="By morning: where could a train take you tonight?">
+<meta property="og:description" content="Leave any station in India tonight and see everywhere you could wake up. 4,979 trains, searched as you drag.">
+<meta property="og:image" content="https://tringytrongy.github.io/by-morning/media/card.png">
+<meta property="og:url" content="https://tringytrongy.github.io/by-morning/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="media/icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/anek-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <section class="stage">
+    <div class="view" id="view">
+      <canvas id="map" role="img" aria-label="Map of India made of railway stations. Lines show where trains can take you from the chosen station."></canvas>
+      <div class="say">
+        <h1><span class="lead">By morning, from</span> <span id="name">Chennai</span></h1>
+        <p id="state">Loading the timetable.</p>
+      </div>
+      <div class="way" id="way" hidden><h2 id="wayname"></h2><ol id="legs"></ol><p><button id="here">Leave from here</button> <button id="shut">Close</button></p></div>
+    </div>
+    <div class="desk">
+      <label class="clock"><span>The time is <output id="time"></output></span><input type="range" id="t" min="0" max="1440" step="5" value="0"></label>
+      <div class="row">
+        <button id="play" class="go">Play</button>
+        <form id="find" autocomplete="off"><input id="q" list="places" placeholder="Station" aria-label="Start from another station" enterkeyhint="go"><datalist id="places"></datalist></form>
+        <label class="pick">Leave <select id="day" aria-label="Day"><option value="0">Sun</option><option value="1">Mon</option><option value="2">Tue</option><option value="3">Wed</option><option value="4">Thu</option><option value="5">Fri</option><option value="6">Sat</option></select> <select id="hour" aria-label="Hour"></select></label>
+      </div>
+    </div>
+    <p class="sr" id="heard" role="status"></p>
+  </section>
+  <section class="tell">
+    <h2>What you are looking at</h2>
+    <div class="cols">
+      <p>Every dot is a station. I drew no border and no coast. The country appears because that is where the railway goes.</p>
+      <p>When you pick a station, the page searches every train in the timetable for the earliest you could reach every other stop, changing trains when it helps. That takes a few thousandths of a second, so you can drag across the map and watch it change.</p>
+      <p>A black line is the first way you could travel that piece of track. A solid dot is a place you could get off. A few trains have gaps in their records, and I drew no line across those. Many trains pass a station without stopping, and those stay faint.</p>
+    </div>
+  </section>
+  <section class="tell last">
+    <h2>Please don’t catch a train with this</h2>
+    <div class="cols">
+      <p>The timetable is from 2016. Volunteers at DataMeet collected it. Trains have been added, renamed and retimed since, and there is no Vande Bharat in it. Use the railway’s own enquiry service for a real trip.</p>
+      <p>It allows 20 minutes to change trains, which is my choice. It assumes every train is on time and has a seat for you. I have less faith in that part.</p>
+      <p>I worked out the position of about 160 stations from the trains on either side of them, because the data had none or a wrong one. I left out special trains, which ran only on some dates, and a few whose times could not be right.</p>
+      <p>Data: <a href="https://github.com/datameet/railways">DataMeet, Indian Railways</a>, CC0, with running days from <a href="https://github.com/prasenjit-27/Indian-Railway-Data">Indian Railway Data</a>, MIT.</p>
+    </div>
+    <p class="end">Made by <a href="https://github.com/TringyTrongy">Viswes</a>. <a href="https://github.com/TringyTrongy/by-morning">Code, data and tests on GitHub</a>.</p>
+  </section>
+</main>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

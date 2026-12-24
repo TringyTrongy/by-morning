@@ -8,7 +8,8 @@ Leave any station in India tonight. Where could you wake up?
 
 - **Drag the marker** and the whole country is searched again as you move.
 - **Move the clock** to see how far you could be by any hour, up to a day.
-- **Tap a place** to read the trains that take you there.
+- **Tap a place**, or search for it with **To**, to read the trains that take you there.
+- **Read the list** under the map if you would rather have words than dots.
 
 > **The timetable is from 2016.** Don't catch a train with this. Use the railway's own enquiry service.
 
@@ -25,6 +26,7 @@ Most trains pass far more stations than they stop at. The data marks these with 
 | Fast search against a slow one that tries every train until nothing improves, four starts | same at every station |
 | Every journey from Chennai on a Friday night | right order, 20 minutes to change, trains that stop there and run that day |
 | Saturday night into Sunday | carries over |
+| Newer and older names, such as Bengaluru, Prayagraj, Madras | lead to the right station |
 | Long hops in the data | none faster than 162 km/h |
 
 ## Limits

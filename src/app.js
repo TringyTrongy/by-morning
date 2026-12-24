@@ -1,8 +1,9 @@
 import { unpack, weave, searcher, journey, rails, DAY } from './rail.js';
+import { finder } from './find.js';
 
 const $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion: reduce)'), cv = $('map'), c = cv.getContext('2d');
 const HOME = 'MAS', SHORT = { MAS: 'Chennai', NDLS: 'New Delhi', HWH: 'Howrah', CSTM: 'Mumbai', BCT: 'Mumbai Central' };
-let until = DAY, S, T, W, go, R = null, L = [], from = 0, now = 0, playing = false, last = 0, chosen = -1, X, Y, order = [], dot = 1, back = null, k = 1, VW = 0, VH = 0;
+let find, until = DAY, S, T, W, go, R = null, L = [], from = 0, now = 0, playing = false, last = 0, chosen = -1, X, Y, order = [], dot = 1, back = null, k = 1, VW = 0, VH = 0;
 const mins = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, start = () => +$('day').value * DAY + +$('hour').value * 60, DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const at = (t) => { const m = start() + Math.round(t); return `${mins(m % DAY)}`; }, dayOf = (t) => DAYS[Math.floor((start() + t) / DAY) % 7], label = (i) => SHORT[S.code[i]] || S.name[i].replace(/ (Jn|Jn\.|Junction)$/, '');
 
@@ -20,7 +21,7 @@ function draw() {
   for (const [a, b, w] of [[0, 180, 2.6], [180, 480, 1.8], [480, 1e9, 1.1]]) { c.lineWidth = w * Math.max(0.8, dot); c.beginPath(); for (const [p, q, s, e] of L) { if (s > now) break; if (s < a || s >= b) continue; const f = e <= now ? 1 : (now - s) / Math.max(1, e - s); c.moveTo(X[p], Y[p]); c.lineTo(X[p] + (X[q] - X[p]) * f, Y[p] + (Y[q] - Y[p]) * f); } c.stroke(); }
   c.fillStyle = '#14110a'; c.beginPath(); for (let i = 0; i < n; i++) if (R.reach[i] <= now) { const r = dot * (S.stops[i] > 60 ? 2.1 : S.stops[i] > 20 ? 1.5 : 1.05); c.moveTo(X[i] + r, Y[i]); c.arc(X[i], Y[i], r, 0, 7); } c.fill();
   if (now > 0 && now < DAY) { c.fillStyle = '#c8102e'; c.beginPath(); for (const [p, q, s, e] of L) { if (s > now) break; if (e <= now) continue; const f = (now - s) / Math.max(1, e - s), x = X[p] + (X[q] - X[p]) * f, y = Y[p] + (Y[q] - Y[p]) * f, r = 1.9 * Math.max(1, dot); c.moveTo(x + r, y); c.arc(x, y, r, 0, 7); } c.fill(); }
-  if (chosen >= 0 && R.reach[chosen] < 1e9) { c.strokeStyle = '#ffcb05'; for (const [col, w] of [['#fff', 9], ['#c8102e', 4]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (const l of journey(T, R, chosen)) { c.moveTo(X[l.from], Y[l.from]); for (let i = l.a + 1; i <= l.b; i++) c.lineTo(X[T.at[i]], Y[T.at[i]]); } c.stroke(); } mark(chosen, '#c8102e'); }
+  if (chosen >= 0 && R.reach[chosen] < 1e9) { const legs = journey(T, R, chosen); for (const [col, w] of [['#fff', 11], ['#14110a', 4.5]]) { c.strokeStyle = col; c.lineWidth = w; c.beginPath(); for (const l of legs) for (let i = l.a + 1; i <= l.b; i++) { const p = T.at[i - 1], q = T.at[i]; if (apart(p, q) >= GAP) continue; c.moveTo(X[p], Y[p]); c.lineTo(X[q], Y[q]); } c.stroke(); } c.fillStyle = '#fff'; c.beginPath(); c.arc(X[chosen], Y[chosen], 11, 0, 7); c.fill(); c.fillStyle = '#14110a'; c.beginPath(); c.arc(X[chosen], Y[chosen], 7.5, 0, 7); c.fill(); }
   mark(from, '#14110a'); names();
 }
 function mark(i, col) { c.fillStyle = '#fff'; c.beginPath(); c.arc(X[i], Y[i], 9, 0, 7); c.fill(); c.strokeStyle = col; c.lineWidth = 4; c.stroke(); }
@@ -31,23 +32,28 @@ function names() { // the big places reached so far, where there is room for the
 }
 function tell(loud) {
   let n = 0, far = 0, best = -1; const o = [S.at[2 * from], S.at[2 * from + 1]]; for (let i = 0; i < S.code.length; i++) if (R.reach[i] <= now && i !== from) { n++; const d = Math.hypot((S.at[2 * i] - o[0]) * Math.cos(o[1] * Math.PI / 180), S.at[2 * i + 1] - o[1]); if (d > far && S.stops[i] > 12) { far = d; best = i; } }
-  const s = (now === 0 ? `It is ${mins(start() % DAY)} on ${dayOf(0)}. Press play.` : n === 0 ? 'No train has got you anywhere yet.' : `You could be at ${n === 1 ? 'one other station' : `any of ${n.toLocaleString('en-IN')} stations`}${best >= 0 ? `, as far as ${label(best)}` : ''}. ${now >= DAY || !playing ? 'Tap one, or drag the marker.' : ''}`).trim();
-  $('state').textContent = s; $('time').textContent = `${at(now)}, ${dayOf(now)}`; $('t').value = now; $('t').style.setProperty('--fill', `${now / DAY * 100}%`); $('t').setAttribute('aria-valuetext', `${at(now)} on ${dayOf(now)}. ${s}`); if (loud) $('heard').textContent = `From ${label(from)}, ${at(now)}. ${s}`;
+  const s = (now === 0 ? `It is ${mins(start() % DAY)} on ${dayOf(0)}. Press play, or drag the marker.` : n === 0 ? 'No train has got you anywhere yet.' : `You could be at ${n === 1 ? 'one other station' : `any of ${n.toLocaleString('en-IN')} stations`}${best >= 0 ? `, as far as ${label(best)}` : ''}. Tap one, or drag the marker.`);
+  $('state').textContent = s; $('time').textContent = `${at(now)}, ${dayOf(now)}`; $('t').value = now; $('t').style.setProperty('--fill', `${now / DAY * 100}%`); $('t').setAttribute('aria-valuetext', `${at(now)} on ${dayOf(now)}. ${s}`); if (loud) { $('heard').textContent = `From ${label(from)}, ${at(now)}. ${s}`; list(); }
 }
+function list() { // the busiest places reached so far, in words
+  const got = order.filter((i) => i !== from && R.reach[i] <= now).slice(0, 30).sort((a, b) => R.reach[a] - R.reach[b]); $('listed').textContent = got.length ? `From ${label(from)}, by ${at(now)} on ${dayOf(now)}` : `Nowhere yet from ${label(from)}`;
+  $('list').replaceChildren(...got.map((i) => { const e = document.createElement('li'), b = document.createElement('button'), t = document.createElement('b'); t.textContent = at(R.reach[i]); b.append(t, ` ${label(i)}`); b.onclick = () => show(i); e.append(b); return e; }));
+}
+function show(i) { stop(); way(i); draw(); $('view').scrollIntoView({ block: 'start', behavior: calm.matches ? 'auto' : 'smooth' }); $('way').focus({ preventScroll: true }); }
 function set(t) { now = Math.max(0, Math.min(DAY, t)); tell(); draw(); }
-const apart = (a, b) => Math.hypot((S.at[2 * a] - S.at[2 * b]) * Math.cos(S.at[2 * a + 1] * Math.PI / 180), S.at[2 * a + 1] - S.at[2 * b + 1]) * 111.2;
+const GAP = 70, apart = (a, b) => Math.hypot((S.at[2 * a] - S.at[2 * b]) * Math.cos(S.at[2 * a + 1] * Math.PI / 180), S.at[2 * a + 1] - S.at[2 * b + 1]) * 111.2;
 // Some records skip hundreds of km. Those get no line.
-function look() { R = go(from, start()); L = rails(T, R, S.code.length).filter(([a, b]) => apart(a, b) < 70); $('name').textContent = label(from); $('name').className = label(from).length > 9 ? 'long' : ''; if (chosen >= 0) way(chosen); tell(); draw(); }
+function look() { R = go(from, start()); L = rails(T, R, S.code.length).filter(([a, b]) => apart(a, b) < GAP); $('name').textContent = label(from); $('name').className = label(from).length > 9 ? 'long' : ''; if (chosen >= 0) way(chosen); tell(); draw(); }
 function leave(i, loud) { if (i < 0) return; from = i; shut(); look(); if (loud) { size(); tell(true); } }
 function shut() { const was = !$('way').hidden; chosen = -1; $('way').hidden = true; if (was && VW <= 860) size(); }
 function way(i) {
   chosen = i; const j = R.reach[i] < 1e9 ? journey(T, R, i) : []; $('way').hidden = false; $('wayname').textContent = label(i);
-  $('legs').replaceChildren(...(j.length ? j.map((l) => { const e = document.createElement('li'), b = document.createElement('b'); b.textContent = `${at(l.leave)} to ${at(l.arrive)}`; e.append(b, ` ${S.train[l.train]} ${S.called[l.train]}, ${label(l.from)} to ${label(l.to)}`); return e; }) : [Object.assign(document.createElement('li'), { textContent: S.stops[i] ? 'Not within a day of leaving.' : 'Trains pass here, but this timetable has none stopping.' })]));
-  $('heard').textContent = `${label(i)}. ${$('legs').textContent}`; if (VW <= 860) size();
+  $('legs').replaceChildren(...(j.length ? j.map((l) => { const e = document.createElement('li'), b = document.createElement('b'); b.textContent = `${dayOf(l.leave).slice(0, 3)} ${at(l.leave)} to ${dayOf(l.arrive) === dayOf(l.leave) ? '' : `${dayOf(l.arrive).slice(0, 3)} `}${at(l.arrive)}`; e.append(b, ` ${S.train[l.train]} ${S.called[l.train]}, ${label(l.from)} to ${label(l.to)}`); return e; }) : [Object.assign(document.createElement('li'), { textContent: S.stops[i] ? 'Not within a day of leaving.' : 'Trains pass here, but this timetable has none stopping.' })]));
+  $('heard').textContent = `${label(i)}. ${[...$('legs').children].map((e) => e.textContent).join('. ')}`; if (VW <= 860) size();
 }
 function tick(t) { if (!playing) return; now += Math.min(60, t - last) / 1000 * 62; last = t; if (now >= until) { now = until; stop(); tell(true); } tell(); draw(); requestAnimationFrame(tick); }
 function stop() { playing = false; until = DAY; $('play').textContent = 'Play'; }
-function play() { if (playing) return stop(); until = DAY; if (now >= DAY) now = 0; shut(); if (calm.matches) { set(600); tell(true); return; } playing = true; last = performance.now(); $('play').textContent = 'Pause'; requestAnimationFrame(tick); }
+function play() { if (playing) return stop(); until = DAY; if (now >= DAY) now = 0; shut(); if (calm.matches) { set(now < 600 ? 600 : DAY); tell(true); return; } playing = true; last = performance.now(); $('play').textContent = 'Pause'; requestAnimationFrame(tick); }
 
 function near(x, y, any) { let b = -1, d = 30 ** 2; for (let i = 0; i < X.length; i++) { if (!any && !S.stops[i]) continue; const e = (X[i] - x) ** 2 + (Y[i] - y) ** 2 - Math.min(90, S.stops[i]); if (e < d) { d = e; b = i; } } return b; }
 let down = null; const spot = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -58,12 +64,17 @@ cv.addEventListener('pointerup', (e) => { const d = down; down = null; if (!d) r
 cv.addEventListener('pointercancel', () => { down = null; });
 $('t').oninput = () => { stop(); set(+$('t').value); }; $('t').onchange = () => tell(true); $('play').onclick = play; $('here').onclick = () => { const i = chosen; if (now === 0) now = 600; leave(i, true); $('play').focus(); }; $('shut').onclick = () => { shut(); draw(); $('play').focus(); };
 $('day').onchange = $('hour').onchange = () => { look(); tell(true); };
-const seek = () => { const q = $('q').value.trim().toLowerCase(); if (!q) return; const code = (q.match(/\(([a-z]+)\)$/) || [])[1]; let i = S.code.findIndex((v) => v.toLowerCase() === (code || q)); if (i < 0 || !S.stops[i]) i = order.find((v) => S.name[v].toLowerCase().startsWith(q)) ?? order.find((v) => S.name[v].toLowerCase().includes(q)) ?? -1; if (i < 0) { $('state').textContent = `I can’t find “${$('q').value.trim()}” in this timetable.`; $('heard').textContent = $('state').textContent; return; } $('q').value = ''; if (now === 0) now = 600; leave(i, true); };
+const seek = () => {
+  const text = $('q').value.trim(); if (!text) return; const { at: i, like } = find(text), to = $('way2').value === 'to';
+  if (i === undefined) { stop(); $('state').textContent = `I can’t find “${text}” in this timetable.${like.length ? ` Did you mean ${like.map((v) => label(v)).join(', ').replace(/, ([^,]*)$/, ' or $1')}?` : ''}`; $('heard').textContent = $('state').textContent; if (VW <= 860) size(); return; }
+  $('q').value = ''; if (now === 0) now = 600; if (!to) { leave(i, true); return; } if (i === from) { $('state').textContent = 'You are already there.'; $('heard').textContent = $('state').textContent; return; } stop(); if (R.reach[i] < 1e9 && R.reach[i] > now) now = R.reach[i]; tell(true); way(i); draw();
+};
+$('way2').onchange = () => { $('q').placeholder = $('way2').value === 'to' ? 'Where to?' : 'Your station'; $('q').focus(); };
 $('find').onsubmit = (e) => { e.preventDefault(); seek(); }; $('q').onchange = () => { if (/\([A-Z]+\)$/.test($('q').value)) seek(); };
 
 for (let h = 0; h < 24; h++) $('hour').add(new Option(`${String(h).padStart(2, '0')}:00`, h)); $('hour').value = 21; $('day').value = 5;
 try {
   const [s, z] = await Promise.all([fetch('data/stations.json').then((r) => r.json()), fetch('data/trains.bin').then((r) => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())]);
-  S = s; T = unpack(new Uint8Array(z)); W = weave(T); go = searcher(T, W, S.code.length); order = S.code.map((_, i) => i).filter((i) => S.stops[i]).sort((a, b) => S.stops[b] - S.stops[a]);
-  $('places').append(...order.slice(0, 2500).map((i) => Object.assign(document.createElement('option'), { value: `${S.name[i]} (${S.code[i]})` }))); from = Math.max(0, S.code.indexOf(HOME)); await document.fonts.load('800 16px Anek'); look(); new ResizeObserver(size).observe(cv); size(); if (!calm.matches) { play(); until = 600; } else { set(600); } // run the first night, and stop at seven in the morning
+  S = s; T = unpack(new Uint8Array(z)); W = weave(T); go = searcher(T, W, S.code.length); order = S.code.map((_, i) => i).filter((i) => S.stops[i]).sort((a, b) => S.stops[b] - S.stops[a]); find = finder(S, order);
+  $('places').append(...order.map((i) => Object.assign(document.createElement('option'), { value: `${S.name[i]} (${S.code[i]})` }))); from = Math.max(0, S.code.indexOf(HOME)); await document.fonts.load('800 16px Anek'); look(); new ResizeObserver(size).observe(cv); document.querySelector('.desk').inert = false; size(); if (!calm.matches) { play(); until = 600; } else { set(600); tell(true); } // run the first night, and stop at seven in the morning
 } catch (e) { console.error(e); $('state').textContent = 'The timetable did not load. Try again in a moment.'; document.querySelector('.desk').hidden = true; }

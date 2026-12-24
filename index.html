@@ -7,7 +7,7 @@
 <meta name="description" content="Leave any station in India tonight and see everywhere you could wake up. 4,979 trains, searched as you drag. 2016 timetable.">
 <meta name="theme-color" content="#ffcb05">
 <meta property="og:title" content="By morning: where could a train take you tonight?">
-<meta property="og:description" content="Leave any station in India tonight and see everywhere you could wake up. 4,979 trains, searched as you drag.">
+<meta property="og:description" content="Leave any station in India tonight and see everywhere you could wake up. 4,979 trains, searched as you drag. 2016 timetable, just for fun.">
 <meta property="og:image" content="https://tringytrongy.github.io/by-morning/media/card.png">
 <meta property="og:url" content="https://tringytrongy.github.io/by-morning/">
 <meta name="twitter:card" content="summary_large_image">
@@ -23,18 +23,24 @@
       <div class="say">
         <h1><span class="lead">By morning, from</span> <span id="name">Chennai</span></h1>
         <p id="state">Loading the timetable.</p>
+        <p class="year">2016 timetable. Not for real trips.</p>
       </div>
-      <div class="way" id="way" hidden><h2 id="wayname"></h2><ol id="legs"></ol><p><button id="here">Leave from here</button> <button id="shut">Close</button></p></div>
+      <div class="way" id="way" tabindex="-1" role="group" aria-labelledby="wayname" hidden><h2 id="wayname"></h2><ol id="legs"></ol><p class="old" id="old">Times from 2016. Don’t travel by these.</p><p><button id="here">Leave from here</button> <button id="shut">Close</button></p></div>
     </div>
-    <div class="desk">
+    <div class="desk" inert>
       <label class="clock"><span>The time is <output id="time"></output></span><input type="range" id="t" min="0" max="1440" step="5" value="0"></label>
       <div class="row">
         <button id="play" class="go">Play</button>
-        <form id="find" autocomplete="off"><input id="q" list="places" placeholder="Station" aria-label="Start from another station" enterkeyhint="go"><datalist id="places"></datalist></form>
+        <form id="find" autocomplete="off"><select id="way2" aria-label="Leave from a station or go to one"><option value="from">From</option><option value="to">To</option></select><input id="q" list="places" placeholder="Your station" aria-label="Station name" enterkeyhint="go"><datalist id="places"></datalist></form>
         <label class="pick">Leave <select id="day" aria-label="Day"><option value="0">Sun</option><option value="1">Mon</option><option value="2">Tue</option><option value="3">Wed</option><option value="4">Thu</option><option value="5">Fri</option><option value="6">Sat</option></select> <select id="hour" aria-label="Hour"></select></label>
       </div>
     </div>
     <p class="sr" id="heard" role="status"></p>
+  </section>
+  <section class="tell where">
+    <h2>Where you could be</h2>
+    <p id="listed"></p>
+    <ol id="list"></ol>
   </section>
   <section class="tell">
     <h2>What you are looking at</h2>
